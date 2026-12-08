@@ -2,7 +2,7 @@ name: Deploy CAD portfolio
 
 on:
   push:
-    branches: [cad-portfolio]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
