@@ -49,7 +49,7 @@ Edit the profile object in data/projects.json. Set email and linkedin to show th
 
 ## Publish on GitHub Pages
 
-This branch includes .github/workflows/pages.yml, which builds and deploys the static site whenever a commit is pushed to cad-portfolio.
+This branch includes .github/workflows/pages.yml, which builds and deploys the static site whenever a commit is pushed to main.
 
 1. Open the repository Settings → Pages and ensure the publishing source is GitHub Actions if GitHub has not enabled it automatically.
 2. Check the Actions tab for the workflow named Deploy CAD portfolio.
