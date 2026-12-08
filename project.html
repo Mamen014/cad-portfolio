@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Inspect a CAD project with an interactive 3D model, technical drawing, and source-file downloads.">
+  <title>CAD Project — Ryan Iaska Pratama</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="./scripts/detail.js"></script>
+</head>
+<body>
+  <header class="site-header detail-header">
+    <a class="brand" href="./index.html" aria-label="Back to CAD portfolio">
+      <span class="brand-mark">RI</span>
+      <span class="brand-copy"><strong>RYAN IASKA PRATAMA</strong><small>CAD MODELING PORTFOLIO</small></span>
+    </a>
+    <nav class="main-nav"><a href="./index.html#projects">← Project library</a></nav>
+  </header>
+
+  <main class="detail-main">
+    <div class="breadcrumb"><a href="./index.html">PORTFOLIO</a><span>/</span><span id="breadcrumb-title">PROJECT</span></div>
+    <section class="detail-title-row">
+      <div>
+        <p class="eyebrow" id="detail-category">CAD PROJECT</p>
+        <h1 id="detail-title">Loading project…</h1>
+        <p class="detail-summary" id="detail-summary"></p>
+      </div>
+      <div class="detail-labels" id="detail-tags"></div>
+    </section>
+
+    <div class="detail-grid" id="detail-content" hidden>
+      <section class="panel viewer-panel">
+        <div class="panel-heading"><strong>Interactive 3D model</strong><small id="model-file-label">STEP / STP</small></div>
+        <div class="viewer-toolbar">
+          <button type="button" id="fit-view">Fit model</button>
+          <button type="button" id="wireframe-toggle" aria-pressed="false">Wireframe</button>
+          <select id="view-preset" aria-label="Choose standard view">
+            <option value="iso">Isometric</option><option value="front">Front</option><option value="back">Back</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="right">Right</option><option value="left">Left</option>
+          </select>
+          <span class="toolbar-spacer"></span>
+          <button type="button" id="fullscreen-view">Fullscreen</button>
+        </div>
+        <div class="viewer-status" id="viewer-status" role="status" aria-live="polite">Waiting for model data…</div>
+        <div class="viewer-stage" id="viewer-stage">
+          <div id="viewer-canvas"></div>
+          <div class="viewer-placeholder" id="viewer-placeholder">
+            <div class="empty-icon"><svg viewBox="0 0 64 64"><path d="m32 7 22 12.5v25L32 57 10 44.5v-25L32 7Z"/><path d="M10 19.5 32 32l22-12.5M32 32v25"/></svg></div>
+            <strong>3D preview unavailable</strong>
+            <p>A STEP or STP export will appear here when one is attached to this project.</p>
+          </div>
+        </div>
+        <div class="viewer-caption"><span>DRAG TO ORBIT · SCROLL TO ZOOM</span><span>PROCESSED IN YOUR BROWSER</span></div>
+      </section>
+
+      <aside class="detail-side">
+        <section class="panel info-panel">
+          <h2>Project information</h2>
+          <div class="detail-description" id="detail-description"></div>
+          <dl class="spec-list" id="detail-specs"></dl>
+        </section>
+
+        <section class="panel drawing-panel">
+          <div class="panel-heading"><strong>Technical drawing</strong><small id="drawing-label">2D DOCUMENTATION</small></div>
+          <div class="drawing-content" id="drawing-content"><div class="drawing-empty">No drawing preview attached.</div></div>
+        </section>
+
+        <section class="panel info-panel downloads-panel">
+          <h2>Project files</h2>
+          <div class="download-list" id="download-list"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="detail-not-found" id="not-found" hidden>
+      <p class="eyebrow">PROJECT NOT FOUND</p>
+      <h1>This project is not available.</h1>
+      <p>The project may have been moved or the link may be incomplete.</p>
+      <a class="button button-primary" href="./index.html#projects">Return to project library</a>
+    </section>
+  </main>
+</body>
+</html>
