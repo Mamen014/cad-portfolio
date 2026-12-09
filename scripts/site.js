@@ -17,14 +17,40 @@ function escapeHTML(value) {
 }
 
 function projectCover(project) {
-  if (project.cover) {
-    return '<img src="' + escapeHTML(project.cover) + '" alt="' + escapeHTML(project.title) + ' CAD preview" loading="lazy">';
-  }
-  if (project.step) {
-    return '<div class="project-model-preview" data-step="' + escapeHTML(project.step) + '" aria-label="' + escapeHTML(project.title) + ' interactive 3D preview">' +
-      '<canvas></canvas><span class="project-preview-status">LOADING 3D PREVIEW</span></div>';
-  }
-  return '<div class="project-cover-placeholder" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="m40 7 29 17v32L40 73 11 56V24L40 7Z"/><path d="M11 24 40 41l29-17M40 41v32M25 16l29 17"/></svg></div>';
+  const stepPath = project.step || "";
+  const inferredCover = stepPath ? stepPath.slice(0, stepPath.lastIndexOf("/") + 1) + "cover.png" : "";
+  const coverPath = project.cover || inferredCover;
+  const fallback = project.step
+    ? '<div class="project-model-preview" data-step="' + escapeHTML(project.step) + '" hidden aria-label="' + escapeHTML(project.title) + ' automatically generated 3D preview"><canvas></canvas><span class="project-preview-status">LOADING 3D PREVIEW</span></div>'
+    : '<div class="project-cover-placeholder" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="m40 7 29 17v32L40 73 11 56V24L40 7Z"/><path d="M11 24 40 41l29-17M40 41v32M25 16l29 17"/></svg></div>';
+
+  if (!coverPath) return fallback;
+  return '<img class="project-cover-image" src="' + escapeHTML(coverPath) + '" alt="' + escapeHTML(project.title) + ' CAD preview" loading="lazy">' + fallback;
+}
+
+function setupProjectCoverFallbacks() {
+  grid.querySelectorAll(".project-cover-image").forEach(function (image) {
+    const fallback = image.parentElement.querySelector(".project-model-preview");
+    image.addEventListener("load", function () {
+      image.hidden = false;
+      if (fallback) fallback.hidden = true;
+    }, { once: true });
+    image.addEventListener("error", function () {
+      image.hidden = true;
+      if (fallback) {
+        fallback.hidden = false;
+        loadStepPreview(fallback);
+      } else {
+        image.parentElement.innerHTML = '<div class="project-cover-placeholder" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="m40 7 29 17v32L40 73 11 56V24L40 7Z"/><path d="M11 24 40 41l29-17M40 41v32M25 16l29 17"/></svg></div>';
+      }
+    }, { once: true });
+    if (image.complete && image.naturalWidth > 0) {
+      image.hidden = false;
+      if (fallback) fallback.hidden = true;
+    } else if (image.complete && image.naturalWidth === 0) {
+      image.dispatchEvent(new Event("error"));
+    }
+  });
 }
 
 function buildPreview(container, meshes) {
@@ -227,6 +253,7 @@ function renderProjects() {
       '<div class="project-card-foot"><span>' + escapeHTML(software || "CAD MODEL") + '</span><strong>VIEW PROJECT ↗</strong></div></div></a>';
   }).join("");
 
+  setupProjectCoverFallbacks();
   observePreviews();
 }
 
