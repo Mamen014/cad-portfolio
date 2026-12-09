@@ -74,7 +74,8 @@ function buildPreview(container, meshes) {
   fillLight.position.set(-6, 3, -4);
   scene.add(fillLight);
 
-  const group = new THREE.Group();
+  const pivot = new THREE.Group();
+  const model = new THREE.Group();
   meshes.forEach(function (item, index) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(item.position, 3));
@@ -92,29 +93,41 @@ function buildPreview(container, meshes) {
       roughness: 0.42,
       side: THREE.DoubleSide
     });
-    group.add(new THREE.Mesh(geometry, material));
+    model.add(new THREE.Mesh(geometry, material));
   });
 
-  scene.add(group);
-  const bounds = new THREE.Box3().setFromObject(group);
+  const bounds = new THREE.Box3().setFromObject(model);
   if (bounds.isEmpty()) throw new Error("The STEP file contains no displayable geometry.");
   const center = bounds.getCenter(new THREE.Vector3());
-  const size = bounds.getSize(new THREE.Vector3());
-  const radius = Math.max(size.x, size.y, size.z) * 0.5 || 1;
-  group.position.sub(center);
+  const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+  const radius = sphere.radius || 1;
 
-  camera.position.set(radius * 2.7, radius * 1.9, radius * 3.0);
-  camera.near = Math.max(radius / 1000, 0.001);
-  camera.far = Math.max(radius * 100, 1000);
-  camera.lookAt(0, 0, 0);
-  camera.updateProjectionMatrix();
+  // Keep the model offset inside a dedicated pivot so rotation happens
+  // around the model's bounding-box center, not the original STEP origin.
+  model.position.sub(center);
+  pivot.add(model);
+  scene.add(pivot);
+
+  const viewDirection = new THREE.Vector3(2.7, 1.9, 3.0).normalize();
+  function fitCamera() {
+    const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect);
+    const limitingHalfFov = Math.min(verticalFov, horizontalFov) / 2;
+    const distance = radius / Math.sin(limitingHalfFov) * 1.15;
+    camera.position.copy(viewDirection).multiplyScalar(distance);
+    camera.near = Math.max(distance - radius * 1.5, 0.001);
+    camera.far = Math.max(distance + radius * 2, 1000);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }
+  fitCamera();
 
   let frame = 0;
   let visible = true;
   let disposed = false;
   function render() {
     if (!visible || disposed) return;
-    group.rotation.y += 0.003;
+    pivot.rotation.y += 0.003;
     renderer.render(scene, camera);
     frame = requestAnimationFrame(render);
   }
@@ -124,7 +137,7 @@ function buildPreview(container, meshes) {
     const nextWidth = Math.max(1, container.clientWidth);
     const nextHeight = Math.max(1, container.clientHeight);
     camera.aspect = nextWidth / nextHeight;
-    camera.updateProjectionMatrix();
+    fitCamera();
     renderer.setSize(nextWidth, nextHeight, false);
   });
   resizeObserver.observe(container);
