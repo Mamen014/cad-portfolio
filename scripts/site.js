@@ -1,9 +1,12 @@
+import * as THREE from "three";
+
 const grid = document.getElementById("project-grid");
 const emptyState = document.getElementById("empty-state");
 const countLabel = document.getElementById("project-count");
 const filterBar = document.getElementById("project-filters");
 let allProjects = [];
 let activeFilter = "all";
+const activePreviews = new Set();
 
 document.getElementById("year").textContent = String(new Date().getFullYear());
 
@@ -17,7 +20,184 @@ function projectCover(project) {
   if (project.cover) {
     return '<img src="' + escapeHTML(project.cover) + '" alt="' + escapeHTML(project.title) + ' CAD preview" loading="lazy">';
   }
+  if (project.step) {
+    return '<div class="project-model-preview" data-step="' + escapeHTML(project.step) + '" aria-label="' + escapeHTML(project.title) + ' interactive 3D preview">' +
+      '<canvas></canvas><span class="project-preview-status">LOADING 3D PREVIEW</span></div>';
+  }
   return '<div class="project-cover-placeholder" aria-hidden="true"><svg viewBox="0 0 80 80"><path d="m40 7 29 17v32L40 73 11 56V24L40 7Z"/><path d="M11 24 40 41l29-17M40 41v32M25 16l29 17"/></svg></div>';
+}
+
+function buildPreview(container, meshes) {
+  const canvas = container.querySelector("canvas");
+  const width = Math.max(1, container.clientWidth);
+  const height = Math.max(1, container.clientHeight);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(width, height, false);
+  renderer.setClearColor(0xedf3f6, 1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xedf3f6);
+  const camera = new THREE.PerspectiveCamera(38, width / height, 0.001, 100000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8798a7, 2.0));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+  keyLight.position.set(5, 8, 6);
+  scene.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0xc5e1f3, 1.0);
+  fillLight.position.set(-6, 3, -4);
+  scene.add(fillLight);
+
+  const group = new THREE.Group();
+  meshes.forEach(function (item, index) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(item.position, 3));
+    if (item.normal) geometry.setAttribute("normal", new THREE.BufferAttribute(item.normal, 3));
+    else geometry.computeVertexNormals();
+    if (item.index) geometry.setIndex(new THREE.BufferAttribute(item.index, 1));
+
+    const palette = ["#9eafbc", "#6f8ea3", "#c4d1da", "#7c9caa", "#b2bec8"];
+    const color = item.color && item.color.length >= 3
+      ? new THREE.Color(item.color[0], item.color[1], item.color[2])
+      : new THREE.Color(palette[index % palette.length]);
+    const material = new THREE.MeshStandardMaterial({
+      color: color,
+      metalness: 0.28,
+      roughness: 0.42,
+      side: THREE.DoubleSide
+    });
+    group.add(new THREE.Mesh(geometry, material));
+  });
+
+  scene.add(group);
+  const bounds = new THREE.Box3().setFromObject(group);
+  if (bounds.isEmpty()) throw new Error("The STEP file contains no displayable geometry.");
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.5 || 1;
+  group.position.sub(center);
+
+  camera.position.set(radius * 2.7, radius * 1.9, radius * 3.0);
+  camera.near = Math.max(radius / 1000, 0.001);
+  camera.far = Math.max(radius * 100, 1000);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+
+  let frame = 0;
+  let visible = true;
+  let disposed = false;
+  function render() {
+    if (!visible || disposed) return;
+    group.rotation.y += 0.003;
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(render);
+  }
+  render();
+
+  const resizeObserver = new ResizeObserver(function () {
+    const nextWidth = Math.max(1, container.clientWidth);
+    const nextHeight = Math.max(1, container.clientHeight);
+    camera.aspect = nextWidth / nextHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nextWidth, nextHeight, false);
+  });
+  resizeObserver.observe(container);
+
+  const preview = {
+    setVisible: function (next) {
+      visible = next;
+      if (visible && !disposed && !frame) render();
+      if (!visible && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    },
+    dispose: function () {
+      disposed = true;
+      visible = false;
+      if (frame) cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      scene.traverse(function (object) {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+          if (Array.isArray(object.material)) object.material.forEach(function (material) { material.dispose(); });
+          else object.material.dispose();
+        }
+      });
+      renderer.dispose();
+    }
+  };
+  return preview;
+}
+
+async function loadStepPreview(container) {
+  if (container.dataset.loaded === "true") return;
+  container.dataset.loaded = "true";
+  const stepPath = container.dataset.step;
+  const status = container.querySelector(".project-preview-status");
+  let worker;
+  try {
+    status.textContent = "READING STEP FILE";
+    const response = await fetch(stepPath);
+    if (!response.ok) throw new Error("STEP request failed (" + response.status + ").");
+    const buffer = await response.arrayBuffer();
+    if (!buffer.byteLength) throw new Error("STEP file is empty.");
+
+    worker = new Worker("./scripts/step-worker.js");
+    const meshes = await new Promise(function (resolve, reject) {
+      worker.onmessage = function (event) {
+        const message = event.data || {};
+        if (message.type === "status") {
+          status.textContent = "GENERATING 3D PREVIEW";
+        } else if (message.type === "result") {
+          resolve(message.meshes);
+        } else if (message.type === "error") {
+          reject(new Error(message.message || "STEP preview failed."));
+        }
+      };
+      worker.onerror = function () {
+        reject(new Error("The browser CAD engine could not start."));
+      };
+      worker.postMessage({ type: "parse", buffer: buffer, fileName: stepPath.split("/").pop(), preview: true }, [buffer]);
+    });
+    worker.terminate();
+    worker = null;
+
+    const preview = buildPreview(container, meshes);
+    activePreviews.add(preview);
+    status.hidden = true;
+    container.dataset.ready = "true";
+    if (previewObserver && !container.matches(":hover")) preview.setVisible(false);
+  } catch (error) {
+    if (worker) worker.terminate();
+    status.textContent = "3D PREVIEW UNAVAILABLE";
+    status.title = error.message;
+    container.classList.add("preview-error");
+  }
+}
+
+let previewObserver = null;
+function observePreviews() {
+  const containers = grid.querySelectorAll(".project-model-preview[data-step]");
+  if ("IntersectionObserver" in window) {
+    if (!previewObserver) {
+      previewObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          const container = entry.target;
+          if (entry.isIntersecting) {
+            loadStepPreview(container);
+            const preview = container._cadPreview;
+            if (preview) preview.setVisible(true);
+          } else if (container._cadPreview) {
+            container._cadPreview.setVisible(false);
+          }
+        });
+      }, { rootMargin: "160px" });
+    }
+    containers.forEach(function (container) { previewObserver.observe(container); });
+  } else {
+    containers.forEach(loadStepPreview);
+  }
 }
 
 function renderProjects() {
@@ -29,6 +209,9 @@ function renderProjects() {
   grid.hidden = allProjects.length === 0;
   filterBar.hidden = allProjects.length === 0;
 
+  activePreviews.forEach(function (preview) { preview.dispose(); });
+  activePreviews.clear();
+
   grid.innerHTML = visible.map(function (project) {
     const slug = encodeURIComponent(project.slug);
     const category = escapeHTML(project.category || "Project");
@@ -39,6 +222,8 @@ function renderProjects() {
       '<p class="project-card-summary">' + escapeHTML(project.summary || project.description || "") + '</p>' +
       '<div class="project-card-foot"><span>' + escapeHTML(software || "CAD MODEL") + '</span><strong>VIEW PROJECT ↗</strong></div></div></a>';
   }).join("");
+
+  observePreviews();
 }
 
 filterBar.addEventListener("click", function (event) {
