@@ -8,5 +8,20 @@
     "github": "https://github.com/Mamen014",
     "about": "CAD modeler working across mechanical parts, assemblies, and technical documentation."
   },
-  "projects": []
+  "projects": [
+    {
+      "slug": "gearbox",
+      "title": "Gear-Box",
+      "category": "Part",
+      "summary": "Mechanical gearbox modeled in SOLIDWORKS.",
+      "description": "A mechanical component designed for machine gearbox.",
+      "software": ["SOLIDWORKS"],
+      "tags": ["Part modeling", "Mechanical design"],
+      "specs": [
+        { "label": "Units", "value": "mm" },
+        { "label": "Format", "value": "STEP" }
+      ],
+      "step": "assets/projects/gearbox/Assy_GearBox.step"
+    }
+  ]
 }
