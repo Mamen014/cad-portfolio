@@ -34,7 +34,7 @@ self.onmessage = async function (event) {
     const result = occt.ReadStepFile(new Uint8Array(message.buffer), {
       linearUnit: "millimeter",
       linearDeflectionType: "bounding_box_ratio",
-      linearDeflection: 0.08,
+      linearDeflection: message.preview ? 0.16 : 0.08,
       angularDeflection: 0.5
     });
     if (!result || !result.success || !Array.isArray(result.meshes) || result.meshes.length === 0) {
