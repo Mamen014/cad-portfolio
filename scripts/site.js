@@ -164,10 +164,10 @@ async function loadStepPreview(container) {
     worker = null;
 
     const preview = buildPreview(container, meshes);
+    container._cadPreview = preview;
     activePreviews.add(preview);
     status.hidden = true;
     container.dataset.ready = "true";
-    if (previewObserver && !container.matches(":hover")) preview.setVisible(false);
   } catch (error) {
     if (worker) worker.terminate();
     status.textContent = "3D PREVIEW UNAVAILABLE";
@@ -211,6 +211,10 @@ function renderProjects() {
 
   activePreviews.forEach(function (preview) { preview.dispose(); });
   activePreviews.clear();
+  if (previewObserver) {
+    previewObserver.disconnect();
+    previewObserver = null;
+  }
 
   grid.innerHTML = visible.map(function (project) {
     const slug = encodeURIComponent(project.slug);
