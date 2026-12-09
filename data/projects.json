@@ -21,7 +21,7 @@
         { "label": "Units", "value": "mm" },
         { "label": "Format", "value": "STEP" }
       ],
-      "step": "assets/projects/gearbox/Assy_GearBox.step"
+      "step": "assets/projects/gearbox/Assy_GearBox.STEP"
     }
   ]
 }
