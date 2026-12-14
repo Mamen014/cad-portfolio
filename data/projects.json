@@ -12,8 +12,8 @@
     {
       "slug": "gearbox",
       "title": "Gear-Box",
-      "category": "Part",
-      "summary": "Mechanical gearbox modeled in SOLIDWORKS.",
+      "category": "Assembly",
+      "summary": "Mechanical gearbox modeled with 3 main gears.",
       "description": "A mechanical component designed for machine gearbox.",
       "software": ["SOLIDWORKS"],
       "tags": ["Part modeling", "Mechanical design"],
@@ -22,6 +22,48 @@
         { "label": "Format", "value": "STEP" }
       ],
       "step": "assets/projects/gearbox/Assy_GearBox.STEP"
-    }
+    },
+    {
+      "slug": "Front Frame",
+      "title": "Front Frame Plate",
+      "category": "Part",
+      "summary": "In progress front frame plate of wheeled robot.",
+      "description": "A mechanical component designed for wheeled robot.",
+      "software": ["SOLIDWORKS"],
+      "tags": ["Part modeling", "Mechanical design"],
+      "specs": [
+        { "label": "Units", "value": "mm" },
+        { "label": "Format", "value": "STEP" }
+      ],
+      "step": "assets/projects/robot/Front-Frame-Plate.STEP"      
+    },
+    {
+      "slug": "Thigh Motor Mounting",
+      "title": "Thigh Motor Mounting Plate",
+      "category": "Part",
+      "summary": "In progress thigh motor mounting plate of wheeled robot.",
+      "description": "A mechanical component designed for wheeled robot.",
+      "software": ["SOLIDWORKS"],
+      "tags": ["Part modeling", "Mechanical design"],
+      "specs": [
+        { "label": "Units", "value": "mm" },
+        { "label": "Format", "value": "STEP" }
+      ],
+      "step": "assets/projects/robot/Thigh-Motor-Mounting-Plate.STEP"
+    },   
+    {
+      "slug": "Thigh Motor Mounting",
+      "title": "Thigh Motor Mounting Bracket",
+      "category": "Part",
+      "summary": "In progress thigh motor mounting bracket of wheeled robot.",
+      "description": "A mechanical component designed for wheeled robot.",
+      "software": ["SOLIDWORKS"],
+      "tags": ["Part modeling", "Mechanical design"],
+      "specs": [
+        { "label": "Units", "value": "mm" },
+        { "label": "Format", "value": "STEP" }
+      ],
+      "step": "assets/projects/robot/Thigh-Motor-Mounting-Bracket.STEP"
+    }        
   ]
 }
