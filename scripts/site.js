@@ -16,6 +16,22 @@ function escapeHTML(value) {
   });
 }
 
+function setContactLink(id, href, label) {
+  const link = document.getElementById(id);
+  if (!link || !href) return;
+  link.href = href;
+  link.textContent = label;
+  link.hidden = false;
+}
+
+function updatePortfolioMetrics() {
+  const assemblies = allProjects.filter(function (project) { return project.category === "Assembly"; }).length;
+  const parts = allProjects.filter(function (project) { return project.category === "Part"; }).length;
+  document.getElementById("total-projects").textContent = String(allProjects.length);
+  document.getElementById("assembly-total").textContent = String(assemblies);
+  document.getElementById("part-total").textContent = String(parts);
+}
+
 function projectCover(project) {
   const stepPath = project.step || "";
   const inferredCover = stepPath ? stepPath.slice(0, stepPath.lastIndexOf("/") + 1) + "cover.png" : "";
@@ -263,7 +279,7 @@ function renderProjects() {
       '<div class="project-cover">' + projectCover(project) + '<span class="project-type">' + category + '</span></div>' +
       '<div class="project-card-body"><h3 class="project-card-title">' + escapeHTML(project.title) + '</h3>' +
       '<p class="project-card-summary">' + escapeHTML(project.summary || project.description || "") + '</p>' +
-      '<div class="project-card-foot"><span>' + escapeHTML(software || "CAD MODEL") + '</span><strong>VIEW PROJECT ↗</strong></div></div></a>';
+      '<div class="project-card-foot"><span>' + escapeHTML(software || "CAD MODEL") + '</span><strong>View details →</strong></div></div></a>';
   }).join("");
 
   setupProjectCoverFallbacks();
@@ -288,16 +304,18 @@ fetch("./data/projects.json")
   .then(function (data) {
     const profile = data.profile || {};
     allProjects = Array.isArray(data.projects) ? data.projects : [];
-    if (profile.email) {
-      const emailLink = document.getElementById("email-link");
-      emailLink.href = "mailto:" + profile.email;
-      emailLink.hidden = false;
-    }
+    if (profile.email) setContactLink("email-link", "mailto:" + profile.email, profile.email);
     if (profile.linkedin) {
-      const linkedinLink = document.getElementById("linkedin-link");
-      linkedinLink.href = profile.linkedin;
-      linkedinLink.hidden = false;
+      const linkedinUrl = /^https?:\/\//i.test(profile.linkedin) ? profile.linkedin : "https://" + profile.linkedin;
+      setContactLink("linkedin-link", linkedinUrl, profile.linkedin.replace(/^https?:\/\//i, ""));
     }
+    if (profile.phone) {
+      const phoneDigits = profile.phone.replace(/\D/g, "");
+      setContactLink("whatsapp-link", "https://wa.me/" + phoneDigits, "WhatsApp · " + profile.phone);
+      setContactLink("phone-link", "tel:+" + phoneDigits, "Phone · " + profile.phone);
+    }
+    if (profile.github) setContactLink("github-link", profile.github, "GitHub · github.com/Mamen014");
+    updatePortfolioMetrics();
     renderProjects();
   })
   .catch(function (error) {
