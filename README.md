@@ -7,7 +7,8 @@ A static CAD portfolio for Ryan Iaska Pratama. The site is designed for public G
 - Interactive STEP/STP model preview using Three.js and OpenCascade WebAssembly.
 - Browser-side geometry parsing: STEP files are fetched from the portfolio and tessellated on the visitor's device.
 - Technical drawing preview using PDF, PNG, or JPG exports.
-- Download links for STEP exports and ZIP packages containing native SOLIDWORKS files.
+- Download links for STEP exports, individual native CAD files, and ZIP packages for assemblies.
+- Optional reference links for each project.
 - Responsive project catalogue with Part / Assembly filters.
 - GitHub Actions deployment to GitHub Pages.
 
@@ -35,17 +36,21 @@ A static CAD portfolio for Ryan Iaska Pratama. The site is designed for public G
   "drawing": "assets/projects/shaft-support/drawing.pdf",
   "drawingPreview": "assets/projects/shaft-support/drawing-preview.jpg",
   "nativeZip": "assets/projects/shaft-support/native-source.zip",
+  "nativeFile": "assets/projects/shaft-support/part.SLDPRT",
+  "references": [
+    { "label": "Design reference", "url": "https://example.com/reference" }
+  ],
   "cover": "assets/projects/shaft-support/cover.jpg"
 }
 ~~~
 
-The drawing, preview image, cover, and native ZIP fields are optional. Use the STEP path for the interactive model; omit it when no STEP export is available. For drawing display, PDF is preferred. The optional preview image is used on the catalogue card when present.
+The drawing, preview image, cover, nativeZip, nativeFile, and references fields are optional. Use nativeFile for an individual CAD file such as SLDPRT, or nativeZip when the project requires a package of linked assembly files. Both native fields can be used when useful. Each references item contains a label and an http(s) URL. Use the STEP path for the interactive model; omit it when no STEP export is available. For drawing display, PDF is preferred. The optional preview image is used on the catalogue card when present.
 
 For a native source package, include the files needed to reopen the model in SOLIDWORKS. For assemblies, include referenced component parts and any required design tables or linked files. A ZIP should preserve the relative folder structure so references are easier to resolve after extraction.
 
 ## Configure contact details
 
-Edit the profile object in data/projects.json. Set email and linkedin to show those links in the contact section. Leave them as empty strings to hide the buttons.
+Edit the profile object in data/projects.json. Set email, linkedin, phone, and github to show the corresponding contact links. Leave optional values empty to hide them. The phone number is used for both a direct call link and a WhatsApp link.
 
 ## Publish on GitHub Pages
 
