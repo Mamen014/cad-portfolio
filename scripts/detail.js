@@ -203,6 +203,32 @@ function addDownload(container, title, detail, url) {
   container.appendChild(link);
 }
 
+
+function renderReferences(project) {
+  const wrapper = document.getElementById("reference-list");
+  const target = document.getElementById("reference-links");
+  target.innerHTML = "";
+  const references = Array.isArray(project.references) ? project.references : [];
+
+  references.forEach(function (reference) {
+    if (!reference || !reference.url) return;
+    let url;
+    try {
+      url = new URL(reference.url, window.location.href);
+    } catch (error) {
+      return;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return;
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = reference.label || reference.url;
+    target.appendChild(link);
+  });
+  wrapper.hidden = target.childElementCount === 0;
+}
+
 function renderDrawing(project) {
   const target = document.getElementById("drawing-content");
   target.innerHTML = "";
@@ -256,11 +282,14 @@ function populate(project) {
   downloads.innerHTML = "";
   addDownload(downloads, "STEP / STP model", project.step ? "Neutral CAD export · 3D preview" : "Not provided", project.step);
   addDownload(downloads, "Technical drawing", project.drawing || project.drawingPreview ? "2D drawing document" : "Not provided", project.drawing || project.drawingPreview);
-  addDownload(downloads, "Native CAD source · ZIP", project.nativeZip ? "SOLIDWORKS source files" : "Not provided", project.nativeZip);
+  if (project.nativeFile) addDownload(downloads, "Native CAD file", project.nativeFile.split("/").pop(), project.nativeFile);
+  if (project.nativeZip) addDownload(downloads, "Native CAD package · ZIP", project.nativeZip.split("/").pop(), project.nativeZip);
+  if (!project.nativeFile && !project.nativeZip) addDownload(downloads, "Native CAD source", "Not provided", "");
 
   document.getElementById("model-file-label").textContent = project.step ? project.step.split("/").pop() : "NO STEP FILE";
   detailContent.hidden = false;
   renderDrawing(project);
+  renderReferences(project);
   loadStep(project.step || "", project.step ? project.step.split("/").pop() : "");
 }
 
